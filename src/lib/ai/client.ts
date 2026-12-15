@@ -25,6 +25,11 @@ export async function aiAvailable(): Promise<boolean> {
  * Runs a structured-output request and validates the response with zod.
  * Returns a typed failure instead of throwing so callers can fall back to rule-based analysis.
  */
+const FALLBACK_MODELS = ["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"];
+function supportsFallback(model: string): boolean {
+  return FALLBACK_MODELS.includes(model);
+}
+
 export async function runStructured<T>(schema: z.ZodType<T>, task: string, input: unknown, maxTokens = 4000): Promise<AiResult<T>> {
   const rt = await providerRuntime("anthropic");
   if (!rt.enabled || !rt.credential) return { ok: false, reason: "NOT_CONFIGURED", message: "AI is not configured." };
@@ -36,8 +41,8 @@ export async function runStructured<T>(schema: z.ZodType<T>, task: string, input
       model,
       max_tokens: maxTokens,
       system: SYSTEM_PROMPT,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      // Server-side refusal fallback is only offered on some models (not Haiku), so request it only there.
+      ...(supportsFallback(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
       output_config: { effort: "medium", format: { type: "json_schema", schema: jsonSchemaOf(schema) } },
       messages: [{ role: "user", content: `${task}\n\nINPUT (JSON):\n${JSON.stringify(input, null, 2)}` }],
     });
