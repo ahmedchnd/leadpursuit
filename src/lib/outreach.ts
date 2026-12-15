@@ -104,8 +104,11 @@ export function templateDraft(type: OutreachType, i: Inputs): { subject: string 
   }
 }
 
+/** Lower-cases a leading common word ("Open tender…" → "open tender…") but never a proper noun such as a company name. */
 function lowerFirst(s: string) {
-  return s ? s.charAt(0).toLowerCase() + s.slice(1).replace(/\.$/, "") : s;
+  if (!s) return s;
+  const t = s.replace(/\.$/, "");
+  return /^(open|planned|new|the|a|an|recent)\b/i.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
 }
 function formatName(n: string) {
   // Companies House format "SURNAME, Forename Middle" → "Forename Surname"

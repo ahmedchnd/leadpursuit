@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpportunityIQ screen flow</title>
+<meta name="claude:search" content="A screen flow diagram of the OpportunityIQ consulting business-development web app, showing how its 24 screens connect, from sign-in and the executive dashboard through prospect research, opportunity signals, qualification, pursuit pipeline, outreach approval, reports and settings. Each box in the diagram links to a captioned screenshot that can be enlarged. Also known as a user flow, sitemap or app walkthrough.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1120);--ink:light-dark(#0f172a,#e2e8f0);--muted:light-dark(#526077,#9aa8bd);--brand:light-dark(#1d4ed8,#60a5fa);--node:light-dark(#ffffff,#111a2e);--lane:light-dark(#f1f5f9,#0f1a30);--line:light-dark(#c3ccd8,#33415a);--card:light-dark(#f8fafc,#0f172a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:#0f172a;color:#fff}
+header h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+header h1 span{color:#60a5fa}
+header p{margin:0;max-width:68ch;color:#cbd5e1}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding-top:20px}
+nav.scroll a{flex:none;color:#fff;text-decoration:none;border:1px solid #334155;border-radius:999px;padding:8px 14px;font-size:14px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:#1e293b;outline:2px solid #60a5fa;outline-offset:1px}
+.diagram{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.diagram svg{display:block;width:100%;min-width:920px;height:auto;color:var(--muted)}
+.diagram a:focus-visible rect{stroke:var(--brand);stroke-width:3}
+.diagram a:hover rect.n{stroke:var(--brand)}
+figcaption{color:var(--muted);font-size:14px;margin-top:10px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px}
+.lede{color:var(--muted);margin:0 0 22px}
+section+section{border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:24px}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;scroll-margin-top:16px}
+article:target{outline:3px solid var(--brand)}
+article button.shot{display:block;width:100%;padding:0;border:0;border-bottom:1px solid var(--line);background:none;cursor:zoom-in}
+article img{display:block;width:100%;height:auto;aspect-ratio:1440/900;object-fit:cover;object-position:top}
+article .txt{padding:16px 18px 18px}
+article h3{margin:0 0 4px;font-size:19px}
+article .route{font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--muted);margin:0 0 8px}
+article p{margin:0 0 10px}
+.next{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+.next a{color:var(--brand);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--bg)}
+.next a:hover,.next a:focus-visible{border-color:var(--brand)}
+dialog{border:0;padding:0;max-width:min(96vw,1500px);width:100%;background:var(--bg);color:var(--ink);border-radius:12px}
+dialog::backdrop{background:rgb(2 6 23/.8)}
+dialog img{display:block;width:100%;height:auto}
+dialog .bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+dialog .bar strong{flex:1}
+dialog button{min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+dialog button:focus-visible{outline:2px solid var(--brand)}
+footer{color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Opportunity<span>IQ</span> screen flow</h1>
+    <p>All 24 screens and how a user moves between them. Click a box in the diagram to jump to that screen, and click any screenshot to enlarge it. The screenshots show the app's fictional demo dataset.</p>
+    <nav class="scroll" aria-label="Sections">
+      <a href="#map">Flow diagram</a><a href="#g-start">Sign in</a><a href="#g-find">Prospects</a><a href="#g-spot">Opportunities</a><a href="#g-pursue">Pursuits &amp; outreach</a><a href="#g-people">People search</a><a href="#g-track">Tracking</a><a href="#g-admin">Settings</a>
+    </nav>
+  </div>
+</header>
+
+<section class="band" id="map">
+  <div class="wrap">
+    <figure style="margin:0">
+      <div class="diagram"><svg id="flow" viewBox="0 0 1200 580" role="img" aria-label="Flow from sign-in to the Executive Dashboard, which leads to seven journeys: prospects to company profile to briefing; radar to signal to qualification to new pursuit; monitored sources; pipeline to pursuit to outreach to draft approval; Boolean search; reports and alerts; and settings."></svg></div>
+      <figcaption>Every screen also has the sidebar, so the Executive Dashboard and each section are always one click away. Arrows show the main path a user takes from one screen to the next.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<main id="groups"></main>
+
+<footer class="band"><div class="wrap">Captured from a local build of OpportunityIQ on 15 Dec 2026 at 1440 × 900. Company names, people and figures are from the fictional demo dataset.</div></footer>
+
+<dialog id="lb" aria-label="Enlarged screenshot">
+  <img id="lbImg" alt="">
+  <div class="bar"><button id="lbPrev" aria-label="Previous screen">←</button><strong id="lbCap"></strong><button id="lbNext" aria-label="Next screen">→</button><button id="lbClose">Close</button></div>
+</dialog>
+
+<script>
+{
+const S = {
+  login: ['Sign in', '/login', 'Email and password sign-in. Five failed attempts lock the account for 15 minutes.', ['dashboard']],
+  dashboard: ['Executive Dashboard', '/', 'The starting point. Headline counts, then priority accounts ranked by score, each showing why, why now, who to approach and the next action. Below that: your next actions, latest signals and data-source health.', ['prospects', 'radar', 'pipeline', 'boolean', 'reports']],
+  prospects: ['Prospect Discovery', '/prospects', 'Filter saved companies by sector, region, size and status, or search the live Companies House register and save results. Also CSV import, manual add and saved searches.', ['company']],
+  company: ['Company profile', '/companies/[id]', 'Everything known about one company: verified facts with sources, signals, inferred challenges, stakeholders, relationships, the lead score breakdown, pursuits, documents and research history.', ['briefing', 'pursuit-new', 'outreach']],
+  briefing: ['Executive briefing (PDF)', '/companies/[id]/briefing', 'A one-page briefing that keeps sourced facts separate from labelled analysis. Export it as a PDF through the browser’s print dialog.', ['company']],
+  radar: ['Opportunity Radar', '/radar', 'Every detected signal with its category, status (confirmed purchasing, potential demand or unverified hypothesis), evidence strength and source. Filterable.', ['signal', 'sources']],
+  signal: ['Signal detail', '/radar/[id]', 'The event record, what its status means, and a seven-part capability assessment for each matched service. Confirm or dismiss the signal, then qualify it as a lead or create a pursuit.', ['qualification', 'company', 'pursuit-new']],
+  sources: ['Monitored sources', '/radar/sources', 'Scheduled tender, news and RSS monitors. Run now, pause or delete, and read the ingestion log, which records failures as they happened.', ['radar']],
+  qualification: ['Opportunity Qualification', '/qualification', 'Scored leads with an explainable breakdown. Unknown data is labelled unknown, and confidence is shown separately. Confirm or dismiss the recommendation with a comment, then create a pursuit.', ['pursuit-new']],
+  'pursuit-new': ['New pursuit', '/pipeline/new', 'Create a pursuit: company, title, owner, stage, priority, next action and due date. A value appears only if someone enters one.', ['pipeline']],
+  pipeline: ['Pursuit Pipeline', '/pipeline', 'Kanban board by stage, or a table view, with filters and CSV export. Move a pursuit to the next stage from its card.', ['pursuit', 'pursuit-new']],
+  pursuit: ['Pursuit detail', '/pipeline/[id]', 'Edit the pursuit, manage the team, add comments, see the activity history and open linked outreach drafts.', ['outreach']],
+  outreach: ['Outreach Studio', '/outreach', 'Generate a draft (eight types, such as an email or a LinkedIn note) for a company and recipient. The suppression list is checked first. Below, all drafts by status.', ['draft']],
+  draft: ['Draft and approval', '/outreach/[id]', 'Edit the draft and submit it. A second person approves or rejects it. Once approved, copy the text, send it yourself and record it as sent. Nothing is sent automatically.', ['pursuit']],
+  boolean: ['LinkedIn Boolean Search', '/boolean', 'Generates five LinkedIn search strings (broad, executive, budget holder, sponsor, technical), each with its intent, a copy button and a link to run it in your own LinkedIn account.', ['prospects']],
+  reports: ['Reports & Analytics', '/reports', 'Pipeline by stage, lead score distribution, signals by category, status, week and source, open pursuits by owner, and outreach governance.', ['dashboard']],
+  alerts: ['Alerts & reminders', '/alerts', 'Due-date reminders and approval notifications, opened from the bell in the sidebar.', ['pipeline']],
+  'set-integrations': ['Settings: Integrations', '/settings/integrations', 'Each data provider’s status, setup steps, API key (stored encrypted) and a connection test. Later-priority providers are listed as not yet available.', ['set-services']],
+  'set-services': ['Settings: Service catalogue', '/settings/services', 'Your firm’s services, keywords and personas. The approved credentials and case studies here are the only ones the app will ever cite.', ['set-scoring']],
+  'set-scoring': ['Settings: Scoring', '/settings/scoring', 'The five scoring weights (they must total 100) and your ideal client profile: sectors, company size and countries.', ['set-users']],
+  'set-users': ['Settings: Users & teams', '/settings/users', 'Add users, set roles and teams, deactivate accounts and reset passwords.', ['set-privacy']],
+  'set-privacy': ['Settings: Privacy', '/settings/privacy', 'Suppression list, retention periods, the AI data policy and the log of data subject requests (UK GDPR).', ['set-audit']],
+  'set-audit': ['Settings: Audit log', '/settings/audit', 'A filterable record of who did what, and when.', ['set-demo']],
+  'set-demo': ['Settings: Demo data', '/settings/demo', 'Show, hide, load or remove the fictional demo dataset.', ['dashboard']],
+};
+const G = [
+  ['g-start', 'Sign in and start', 'Everyone lands on the Executive Dashboard after signing in.', ['login', 'dashboard']],
+  ['g-find', 'Find and research prospects', 'Search for companies, save them, and build up a researched profile and briefing.', ['prospects', 'company', 'briefing']],
+  ['g-spot', 'Spot and qualify opportunities', 'Public signals arrive from monitored sources, are reviewed, and become scored leads.', ['radar', 'signal', 'sources', 'qualification']],
+  ['g-pursue', 'Run pursuits and outreach', 'Qualified leads become pursuits on the pipeline, and outreach goes through approval before anyone sends it.', ['pursuit-new', 'pipeline', 'pursuit', 'outreach', 'draft']],
+  ['g-people', 'Find the right people', 'Build LinkedIn searches for the buyers behind an opportunity.', ['boolean']],
+  ['g-track', 'Track progress', 'See how the pipeline and signal flow are performing, and what needs attention.', ['reports', 'alerts']],
+  ['g-admin', 'Administer', 'Settings has seven tabs. Most can be changed only by administrators.', ['set-integrations', 'set-services', 'set-scoring', 'set-users', 'set-privacy', 'set-audit', 'set-demo']],
+];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// ── Diagram ──
+const X = [360, 580, 800, 1020], W = 160, H = 46, L = [50, 130, 210, 290, 370, 450, 530];
+const nodes = [
+  ['prospects', 0, 0, 'Prospect Discovery'], ['company', 0, 1, 'Company profile'], ['briefing', 0, 2, 'Briefing (PDF)'],
+  ['radar', 1, 0, 'Opportunity Radar'], ['signal', 1, 1, 'Signal detail'], ['qualification', 1, 2, 'Qualification'], ['pursuit-new', 1, 3, 'New pursuit'],
+  ['sources', 2, 0, 'Monitored sources'],
+  ['pipeline', 3, 0, 'Pursuit Pipeline'], ['pursuit', 3, 1, 'Pursuit detail'], ['outreach', 3, 2, 'Outreach Studio'], ['draft', 3, 3, 'Draft & approval'],
+  ['boolean', 4, 0, 'Boolean search'],
+  ['reports', 5, 0, 'Reports'], ['alerts', 5, 1, 'Alerts'],
+  ['set-integrations', 6, 0, 'Settings (7 tabs)'],
+];
+const box = (id, x, y, w, h, label, hero, strong = 1) =>
+  `<a href="#${id}"><rect class="n" x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${hero ? 'var(--brand)' : 'var(--node)'}" stroke="${hero ? 'var(--brand)' : 'var(--line)'}" stroke-width="1.5"/>` +
+  label.map((t, i) => `<text x="${x + w / 2}" y="${y + h / 2 + (i - (label.length - 1) / 2) * 18 + 5}" text-anchor="middle" font-size="${i < strong ? 14 : 12}" font-weight="${i < strong ? 600 : 400}" fill="${hero ? '#fff' : 'var(--ink)'}">${esc(t)}</text>`).join('') + '</a>';
+const arrow = (d, label, lx, ly) =>
+  `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>` +
+  (label ? `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="12" fill="currentColor">${esc(label)}</text>` : '');
+const pos = Object.fromEntries(nodes.map(([id, r, c]) => [id, { x: X[c], y: L[r] - H / 2, cx: X[c] + W / 2, cy: L[r] }]));
+const h = (a, b, label) => arrow(`M${pos[a].x + W},${pos[a].cy} H${pos[b].x - 4}`, label, (pos[a].x + W + pos[b].x) / 2, pos[a].cy - 8);
+let svg = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>`;
+svg += L.map((y) => `<rect x="340" y="${y - 36}" width="850" height="72" rx="10" fill="var(--lane)"/>`).join('');
+svg += box('login', 16, 267, 120, 46, ['Sign in'], true);
+svg += arrow('M136,290 H166', '', 0, 0);
+svg += box('dashboard', 170, 14, 140, 552, ['Executive', 'Dashboard', '', 'sidebar on', 'every screen'], true, 2);
+svg += L.map((y) => arrow(`M310,${y} H356`, '', 0, 0)).join('');
+svg += nodes.map(([id, , , t]) => box(id, pos[id].x, pos[id].y, W, H, [t])).join('');
+svg += h('prospects', 'company', 'save') + h('company', 'briefing', 'generate');
+svg += h('radar', 'signal', 'open') + h('signal', 'qualification', 'qualify') + h('qualification', 'pursuit-new', 'create');
+svg += h('pipeline', 'pursuit', 'open') + h('pursuit', 'outreach', 'draft') + h('outreach', 'draft', 'submit');
+svg += arrow(`M${pos.radar.cx},${pos.radar.y + H} V${pos.sources.y - 4}`, 'manage sources', pos.radar.cx + 52, 172);
+svg += arrow(`M${pos.signal.cx},${pos.signal.y} V${pos.company.y + H + 4}`, 'company', pos.signal.cx + 32, 94);
+svg += arrow(`M${pos['pursuit-new'].cx},${pos['pursuit-new'].y + H} V250 H${pos.pipeline.cx + 40} V${pos.pipeline.y - 4}`, 'added to the pipeline', 760, 244);
+document.getElementById('flow').innerHTML = svg;
+
+// ── Screens ──
+const order = G.flatMap((g) => g[3]);
+const card = (id) => {
+  const [t, route, d, next] = S[id];
+  return `<article id="${id}"><button class="shot" data-id="${id}" aria-label="Enlarge ${esc(t)} screenshot"><img src="shots/${id}.jpg" alt="Screenshot of ${esc(t)}" loading="lazy" width="1440" height="900"></button>` +
+    `<div class="txt"><h3>${esc(t)}</h3><p class="route">${esc(route)}</p><p>${esc(d)}</p>` +
+    `<div class="next">Leads to ${next.map((n) => `<a href="#${n}">${esc(S[n][0])}</a>`).join('')}</div></div></article>`;
+};
+document.getElementById('groups').innerHTML = G.map(([gid, title, lede, ids]) =>
+  `<section class="band" id="${gid}"><div class="wrap"><h2>${esc(title)}</h2><p class="lede">${esc(lede)}</p><div class="grid">${ids.map(card).join('')}</div></div></section>`).join('');
+
+// ── Lightbox ──
+const lb = document.getElementById('lb'), img = document.getElementById('lbImg'), cap = document.getElementById('lbCap');
+let cur = 0;
+const show = (i) => { cur = (i + order.length) % order.length; const id = order[cur]; img.src = `shots/${id}.jpg`; img.alt = `Screenshot of ${S[id][0]}`; cap.textContent = `${S[id][0]} (${cur + 1} of ${order.length})`; };
+document.getElementById('groups').addEventListener('click', (e) => {
+  const b = e.target.closest('button.shot'); if (!b) return;
+  show(order.indexOf(b.dataset.id)); if (lb.showModal) lb.showModal();
+});
+document.getElementById('lbPrev').addEventListener('click', () => show(cur - 1));
+document.getElementById('lbNext').addEventListener('click', () => show(cur + 1));
+document.getElementById('lbClose').addEventListener('click', () => lb.close());
+lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+lb.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'ArrowRight') show(cur + 1); });
+}
+</script>
+</body>
+</html>
