@@ -1,0 +1,29 @@
+{
+  "_comment": "SYNTHETIC TEST FIXTURE - hand-written in the OCDS release shape used by the Find a Tender API. Not real notices; used only by unit tests.",
+  "releases": [
+    {
+      "id": "012345-2026", "ocid": "ocds-h6vhtk-0aaaa1", "date": "2026-05-20T09:00:00Z", "tag": ["tender"],
+      "buyer": { "name": "Example Borough Council (synthetic)" },
+      "parties": [{ "id": "p1", "name": "Example Borough Council (synthetic)", "roles": ["buyer"] }],
+      "tender": { "id": "T1", "title": "Digital transformation advisory services", "description": "Strategy and programme support for a council-wide digital transformation.",
+        "status": "active", "value": { "amount": 450000, "currency": "GBP" }, "classification": { "scheme": "CPV", "id": "79411000" },
+        "tenderPeriod": { "endDate": "2026-06-15T12:00:00Z" } }
+    },
+    {
+      "id": "012346-2026", "ocid": "ocds-h6vhtk-0aaaa2", "date": "2026-05-21T09:00:00Z", "tag": ["planning"],
+      "buyer": { "name": "Example NHS Trust (synthetic)" },
+      "tender": { "id": "T2", "title": "Cloud migration partner", "status": "planned", "classification": { "scheme": "CPV", "id": "45000000" },
+        "items": [{ "additionalClassifications": [{ "scheme": "CPV", "id": "72222300" }] }] }
+    },
+    {
+      "id": "012347-2026", "date": "2026-05-22T09:00:00Z", "tag": ["award"],
+      "buyer": { "name": "Example Agency (synthetic)" },
+      "tender": { "id": "T3", "title": "Management consultancy framework (awarded)", "status": "complete", "classification": { "scheme": "CPV", "id": "79400000" } }
+    },
+    {
+      "id": "012348-2026", "date": "2026-05-22T10:00:00Z", "tag": ["tender"],
+      "buyer": { "name": "Example Highways Authority (synthetic)" },
+      "tender": { "id": "T4", "title": "Road resurfacing works", "status": "active", "classification": { "scheme": "CPV", "id": "45233142" } }
+    }
+  ]
+}

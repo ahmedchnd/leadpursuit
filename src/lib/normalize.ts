@@ -32,6 +32,7 @@ export function normalizeCompanyName(name: string): string {
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/&/g, " and ")
+    .replace(/\b([a-z])\.(?=[a-z]\b)/g, "$1") // p.l.c. → plc, l.t.d. → ltd
     .replace(/[^a-z0-9 ]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
