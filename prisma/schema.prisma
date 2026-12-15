@@ -1,0 +1,748 @@
+// OpportunityIQ database schema (PostgreSQL)
+// Every externally sourced record carries provenance (provider key + source URL + retrieval time).
+// Records created by the fictional demonstration dataset carry isDemo = true.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  ADMIN
+  PARTNER
+  BD_MANAGER
+  ANALYST
+  VIEWER
+}
+
+enum RelationshipStatus {
+  NEW_PROSPECT
+  EXISTING_CLIENT
+  FORMER_CLIENT
+  RESTRICTED
+}
+
+enum ResearchStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETE
+}
+
+enum IdentifierScheme {
+  COMPANIES_HOUSE
+  DOMAIN
+  LEI
+  CRM
+  PROCUREMENT_PARTY
+  OTHER
+}
+
+enum DataClassification {
+  PUBLIC
+  INTERNAL
+  CONFIDENTIAL
+  RESTRICTED
+}
+
+enum SignalCategory {
+  DIGITAL_TRANSFORMATION
+  AI_ADOPTION
+  CLOUD_MODERNISATION
+  ERP_TRANSFORMATION
+  MERGERS_ACQUISITIONS
+  SEPARATION_DIVESTMENT
+  RESTRUCTURING_COST
+  REGULATORY_CHANGE
+  CYBER_RESILIENCE
+  LEADERSHIP_APPOINTMENT
+  ORGANISATIONAL_EXPANSION
+  TECH_RECRUITMENT
+  PUBLIC_PROCUREMENT
+  OPERATIONAL_CHANGE
+  STRATEGIC_INVESTMENT
+  OTHER
+}
+
+enum SignalStatus {
+  CONFIRMED_PURCHASING
+  POTENTIAL_DEMAND
+  UNVERIFIED_HYPOTHESIS
+}
+
+enum EvidenceStrength {
+  STRONG
+  MODERATE
+  WEAK
+}
+
+enum ReviewDecision {
+  PENDING
+  CONFIRMED
+  DISMISSED
+}
+
+enum GeneratedBy {
+  AI
+  RULES
+  USER
+}
+
+enum PursuitStage {
+  DISCOVERED
+  RESEARCHING
+  QUALIFIED
+  CONTACT_STRATEGY
+  OUTREACH
+  MEETING
+  ACTIVE_OPPORTUNITY
+  PROPOSAL
+  WON
+  LOST
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum OutreachType {
+  LINKEDIN_CONNECTION
+  INITIAL_EMAIL
+  WARM_INTRO_REQUEST
+  MEETING_INVITATION
+  FOLLOW_UP_EMAIL
+  EXECUTIVE_BRIEFING
+  DISCOVERY_QUESTIONS
+  VALUE_PROPOSITION
+}
+
+enum OutreachStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SENT_MANUALLY
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  DEAD
+}
+
+enum RunStatus {
+  RUNNING
+  SUCCEEDED
+  PARTIAL
+  FAILED
+  SKIPPED
+}
+
+// ───────────────────────────── People ─────────────────────────────
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  practice  String?
+  createdAt DateTime @default(now())
+  users     User[]
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String
+  passwordHash   String?
+  role           Role      @default(ANALYST)
+  teamId         String?
+  team           Team?     @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  active         Boolean   @default(true)
+  ssoSubject     String?   @unique // populated when an OIDC/SAML identity provider is connected
+  sessionVersion Int       @default(1) // incremented to revoke all sessions
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  ownedOrganisations  Organisation[]          @relation("OrgOwner")
+  ownedPursuits       Pursuit[]               @relation("PursuitOwner")
+  collaborations      PursuitCollaborator[]
+  activities          PipelineActivity[]
+  alerts              Alert[]
+  auditLogs           AuditLog[]
+  relationships       Relationship[]
+  outreachCreated     OutreachDraft[]         @relation("OutreachCreator")
+  outreachApproved    OutreachDraft[]         @relation("OutreachApprover")
+  savedSearches       SavedSearch[]
+  booleanSearches     BooleanSearch[]
+  scoreReviews        LeadScore[]             @relation("ScoreReviewer")
+  matchReviews        OpportunityServiceMatch[] @relation("MatchReviewer")
+  suppressionsCreated SuppressionRecord[]
+  leadsCreated        Lead[]
+}
+
+// ───────────────────────────── Companies ─────────────────────────────
+
+model Organisation {
+  id                 String             @id @default(cuid())
+  name               String
+  normalizedName     String
+  description        String?
+  sector             String?
+  subSector          String?
+  website            String?
+  domain             String?
+  country            String?
+  region             String?
+  locality           String?
+  postcode           String?
+  employeeCount      Int?
+  employeeCountSource String?           // where the employee figure came from (never estimated silently)
+  revenueBand        String?
+  revenueSource      String?
+  companyStatus      String?            // e.g. active, dissolved (from Companies House)
+  companyType        String?
+  incorporationDate  DateTime?
+  sicCodes           String[]
+  relationshipStatus RelationshipStatus @default(NEW_PROSPECT)
+  researchStatus     ResearchStatus     @default(NOT_STARTED)
+  restricted         Boolean            @default(false) // account restriction / conflict check
+  restrictionNote    String?
+  strategyNotes      String?            // user-recorded public priorities (with citations in text)
+  saved              Boolean            @default(false)
+  ownerId            String?
+  owner              User?              @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  isDemo             Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  identifiers   OrganisationIdentifier[]
+  sources       CompanySource[]
+  documents     ResearchDocument[]
+  signals       Signal[]
+  stakeholders  Stakeholder[]
+  relationships Relationship[]
+  leads         Lead[]
+  pursuits      Pursuit[]
+  outreach      OutreachDraft[]
+  research      ResearchNote[]
+  monitored     MonitoredSource[]
+  briefings     CompanyBriefing[]
+  suppressions  SuppressionRecord[]
+
+  @@index([normalizedName])
+  @@index([sector])
+  @@index([domain])
+}
+
+model OrganisationIdentifier {
+  id             String           @id @default(cuid())
+  organisationId String
+  organisation   Organisation     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  scheme         IdentifierScheme
+  value          String
+  createdAt      DateTime         @default(now())
+
+  @@unique([scheme, value])
+  @@index([organisationId])
+}
+
+model CompanySource {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  providerKey    String
+  label          String
+  sourceUrl      String?
+  retrievedAt    DateTime     @default(now())
+  snapshot       Json?
+
+  @@index([organisationId])
+}
+
+model ResearchDocument {
+  id             String             @id @default(cuid())
+  organisationId String?
+  organisation   Organisation?      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  title          String
+  url            String?
+  publisher      String?
+  publishedAt    DateTime?
+  excerpt        String?
+  providerKey    String
+  classification DataClassification @default(PUBLIC)
+  contentHash    String             @unique
+  isDemo         Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+
+  @@index([organisationId])
+}
+
+model ResearchNote {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  userId         String?
+  action         String       // e.g. "Companies House refresh", "Briefing generated", "Note"
+  detail         String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organisationId])
+}
+
+model CompanyBriefing {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  generatedBy    GeneratedBy
+  model          String?
+  facts          Json         // verified statements with citations
+  analysis       Json         // AI/rule analysis, clearly labelled
+  createdById    String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organisationId])
+}
+
+// ───────────────────────────── Signals ─────────────────────────────
+
+model Signal {
+  id                  String           @id @default(cuid())
+  organisationId      String?
+  organisation        Organisation?    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  companyNameRaw      String?          // name as it appeared in the source (before matching)
+  title               String
+  description         String?
+  category            SignalCategory
+  status              SignalStatus     @default(UNVERIFIED_HYPOTHESIS)
+  evidenceStrength    EvidenceStrength @default(WEAK)
+  sourceUrl           String?
+  sourcePublisher     String?
+  publishedAt         DateTime?
+  eventDate           DateTime?
+  deadline            DateTime?
+  detectedAt          DateTime         @default(now())
+  relevance           String?
+  relevanceScore      Int?
+  suggestedPersonas   String[]
+  suggestedNextAction String?
+  statedValue         String?          // value exactly as stated by the official source, if any
+  providerKey         String
+  externalId          String?
+  dedupeKey           String           @unique
+  classifiedBy        GeneratedBy      @default(RULES)
+  review              ReviewDecision   @default(PENDING)
+  reviewComment       String?
+  raw                 Json?
+  isDemo              Boolean          @default(false)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  matches OpportunityServiceMatch[]
+  leads   Lead[]
+
+  @@index([organisationId])
+  @@index([category])
+  @@index([detectedAt])
+}
+
+// ───────────────────────────── Capabilities ─────────────────────────────
+
+model ServiceOffering {
+  id                   String   @id @default(cuid())
+  name                 String   @unique
+  practice             String
+  description          String
+  targetChallenges     String[]
+  industries           String[]
+  buyerPersonas        String[]
+  deliveryCapabilities String[]
+  approvedCredentials  String[] // only credentials approved by the firm; never generated
+  caseStudies          String[] // only firm-approved case study references; never generated
+  triggerKeywords      String[]
+  active               Boolean  @default(true)
+  isExample            Boolean  @default(false) // initial editable example – must be reviewed by an admin
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  matches OpportunityServiceMatch[]
+}
+
+model OpportunityServiceMatch {
+  id              String          @id @default(cuid())
+  signalId        String
+  signal          Signal          @relation(fields: [signalId], references: [id], onDelete: Cascade)
+  serviceId       String
+  service         ServiceOffering @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  matchScore      Int
+  matchedKeywords String[]
+  assessment      Json?           // validated 7-part assessment
+  generatedBy     GeneratedBy     @default(RULES)
+  decision        ReviewDecision  @default(PENDING)
+  comment         String?
+  reviewedById    String?
+  reviewedBy      User?           @relation("MatchReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@unique([signalId, serviceId])
+}
+
+// ───────────────────────────── Stakeholders & relationships ─────────────────────────────
+
+model Stakeholder {
+  id                 String       @id @default(cuid())
+  organisationId     String
+  organisation       Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  roleTitle          String
+  persona            String?
+  name               String?
+  verified           Boolean      @default(false)
+  verificationSource String?      // e.g. "Companies House officers register"
+  sourceUrl          String?
+  businessEmail      String?
+  linkedinUrl        String?
+  lawfulBasis        String?      // UK GDPR lawful basis recorded for processing
+  notes              String?
+  isDemo             Boolean      @default(false)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  relationships Relationship[]
+  outreach      OutreachDraft[]
+
+  @@index([organisationId])
+}
+
+model Relationship {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  stakeholderId  String?
+  stakeholder    Stakeholder? @relation(fields: [stakeholderId], references: [id], onDelete: SetNull)
+  type           String       // CLIENT_ACCOUNT, PERSONAL, ALUMNI, CRM
+  strength       String       // WEAK, MODERATE, STRONG
+  source         String       // USER_ENTERED, CRM
+  notes          String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organisationId])
+}
+
+// ───────────────────────────── Leads & scoring ─────────────────────────────
+
+model Lead {
+  id             String         @id @default(cuid())
+  organisationId String
+  organisation   Organisation   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  signalId       String?
+  signal         Signal?        @relation(fields: [signalId], references: [id], onDelete: SetNull)
+  title          String
+  createdById    String?
+  createdBy      User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  scores   LeadScore[]
+  pursuits Pursuit[]
+
+  @@index([organisationId])
+}
+
+model ScoringWeight {
+  key       String   @id // icp_fit, consulting_need, capability, relationship, timing
+  label     String
+  weight    Int      // percentage; all weights sum to 100
+  updatedAt DateTime @updatedAt
+}
+
+model LeadScore {
+  id              String           @id @default(cuid())
+  leadId          String
+  lead            Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  total           Int?             // null when nothing is known
+  attractiveness  Int?             // commercial attractiveness on known components
+  confidence      Int              // qualification confidence (share of weight backed by data, adjusted for evidence quality)
+  weightsSnapshot Json
+  summary         String
+  generatedBy     GeneratedBy      @default(RULES)
+  decision        ReviewDecision   @default(PENDING)
+  comment         String?
+  reviewedById    String?
+  reviewedBy      User?            @relation("ScoreReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime         @default(now())
+
+  components ScoreComponent[]
+
+  @@index([leadId])
+}
+
+model ScoreComponent {
+  id          String    @id @default(cuid())
+  leadScoreId String
+  leadScore   LeadScore @relation(fields: [leadScoreId], references: [id], onDelete: Cascade)
+  key         String
+  label       String
+  weight      Int
+  score       Int?      // 0-100; null = unknown
+  known       Boolean
+  explanation String
+  evidence    Json?
+
+  @@index([leadScoreId])
+}
+
+// ───────────────────────────── Pursuits ─────────────────────────────
+
+model Pursuit {
+  id                 String       @id @default(cuid())
+  organisationId     String
+  organisation       Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  leadId             String?
+  lead               Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  title              String
+  practice           String?
+  sector             String?
+  description        String?
+  evidence           String?
+  qualificationScore Int?
+  ownerId            String?
+  owner              User?        @relation("PursuitOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  stage              PursuitStage @default(DISCOVERED)
+  priority           Priority     @default(MEDIUM)
+  estimatedValue     Decimal?     @db.Decimal(14, 2) // only ever user-entered
+  valueEnteredById   String?
+  nextAction         String?
+  dueDate            DateTime?
+  notes              String?
+  outcomeReason      String?
+  isDemo             Boolean      @default(false)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  collaborators PursuitCollaborator[]
+  activities    PipelineActivity[]
+  outreach      OutreachDraft[]
+
+  @@index([stage])
+  @@index([ownerId])
+}
+
+model PursuitCollaborator {
+  pursuitId String
+  pursuit   Pursuit @relation(fields: [pursuitId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addedAt   DateTime @default(now())
+
+  @@id([pursuitId, userId])
+}
+
+model PipelineActivity {
+  id        String   @id @default(cuid())
+  pursuitId String
+  pursuit   Pursuit  @relation(fields: [pursuitId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type      String   // CREATED, STAGE_CHANGE, COMMENT, ASSIGNMENT, UPDATE, OUTREACH
+  message   String
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([pursuitId])
+}
+
+// ───────────────────────────── Outreach ─────────────────────────────
+
+model OutreachDraft {
+  id                 String         @id @default(cuid())
+  organisationId     String
+  organisation       Organisation   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  pursuitId          String?
+  pursuit            Pursuit?       @relation(fields: [pursuitId], references: [id], onDelete: SetNull)
+  stakeholderId      String?
+  stakeholder        Stakeholder?   @relation(fields: [stakeholderId], references: [id], onDelete: SetNull)
+  type               OutreachType
+  subject            String?
+  body               String
+  status             OutreachStatus @default(DRAFT)
+  generatedBy        GeneratedBy
+  inputs             Json?          // the exact verified facts/capabilities/context used
+  suppressionChecked Boolean        @default(false)
+  suppressionResult  String?
+  createdById        String?
+  createdBy          User?          @relation("OutreachCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedById       String?
+  approvedBy         User?          @relation("OutreachApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedAt         DateTime?
+  reviewComment      String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([organisationId])
+}
+
+model SuppressionRecord {
+  id             String        @id @default(cuid())
+  email          String?
+  domain         String?
+  personName     String?
+  organisationId String?
+  organisation   Organisation? @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  reason         String        // OPT_OUT, CLIENT_RESTRICTION, LEGAL_HOLD, TPS_CTPS, OTHER
+  source         String
+  createdById    String?
+  createdBy      User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  expiresAt      DateTime?
+  createdAt      DateTime      @default(now())
+
+  @@index([email])
+  @@index([domain])
+}
+
+// ───────────────────────────── Searches ─────────────────────────────
+
+model SavedSearch {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  criteria  Json
+  createdAt DateTime @default(now())
+}
+
+model BooleanSearch {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  inputs    Json
+  outputs   Json
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────────── Platform ─────────────────────────────
+
+model Alert {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // DUE_DATE, OVERDUE, ASSIGNMENT, SIGNAL, APPROVAL
+  title     String
+  message   String
+  link      String?
+  dedupeKey String?  @unique
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model IntegrationConfig {
+  providerKey         String    @id
+  enabled             Boolean   @default(false)
+  settings            Json?
+  credentialEncrypted String?   // AES-256-GCM; never returned to the browser
+  credentialHint      String?   // last 4 characters only
+  status              String    @default("NOT_CONFIGURED") // NOT_CONFIGURED, OK, ERROR, RATE_LIMITED, DISABLED
+  lastCheckedAt       DateTime?
+  lastSuccessAt       DateTime?
+  lastError           String?
+  updatedAt           DateTime  @updatedAt
+}
+
+model MonitoredSource {
+  id              String        @id @default(cuid())
+  providerKey     String
+  label           String
+  query           String        // search query, feed URL, or filter definition
+  organisationId  String?
+  organisation    Organisation? @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  enabled         Boolean       @default(true)
+  intervalMinutes Int           @default(1440)
+  lastRunAt       DateTime?
+  nextRunAt       DateTime?
+  lastStatus      RunStatus?
+  lastError       String?
+  createdAt       DateTime      @default(now())
+
+  runs IngestionRun[]
+}
+
+model IngestionRun {
+  id                String           @id @default(cuid())
+  providerKey       String
+  monitoredSourceId String?
+  monitoredSource   MonitoredSource? @relation(fields: [monitoredSourceId], references: [id], onDelete: SetNull)
+  trigger           String           // SCHEDULE, MANUAL, SEARCH
+  status            RunStatus        @default(RUNNING)
+  itemsFetched      Int              @default(0)
+  itemsCreated      Int              @default(0)
+  itemsDuplicate    Int              @default(0)
+  attempts          Int              @default(1)
+  error             String?
+  startedAt         DateTime         @default(now())
+  finishedAt        DateTime?
+
+  @@index([providerKey, startedAt])
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  type        String
+  payload     Json?
+  status      JobStatus @default(QUEUED)
+  runAt       DateTime  @default(now())
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3)
+  lockedAt    DateTime?
+  lastError   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, runAt])
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model DataSubjectRequest {
+  id          String    @id @default(cuid())
+  type        String    // ACCESS, CORRECTION, DELETION, OBJECTION
+  subject     String    // name / email of the data subject
+  details     String?
+  status      String    @default("OPEN") // OPEN, IN_PROGRESS, COMPLETED, REJECTED
+  resolution  String?
+  createdById String?
+  dueAt       DateTime  // UK GDPR: one calendar month
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+}
