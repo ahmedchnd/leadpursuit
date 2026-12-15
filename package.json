@@ -2,10 +2,11 @@
   "name": "opportunityiq",
   "version": "0.1.0",
   "private": true,
-  "description": "OpportunityIQ – consulting business development & opportunity intelligence platform",
+  "description": "OpportunityIQ \u2013 consulting business development & opportunity intelligence platform",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
+    "vercel-build": "prisma generate && prisma migrate deploy && npm run db:seed && next build",
     "start": "next start",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",

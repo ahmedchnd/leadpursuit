@@ -69,6 +69,14 @@ npm run worker       # in a second terminal: runs monitored sources, alerts and 
 
 In development, if `SEED_ADMIN_PASSWORD` is not set, the seed creates `admin@opportunityiq.local` with the password `ChangeMe!2026`. Change it immediately. In production the seed refuses to run without an explicit password.
 
+## Deploying to Vercel (no local install needed)
+
+1. Create a free Postgres database at [Neon](https://neon.tech) and copy its connection string.
+2. Import this GitHub repository at [vercel.com/new](https://vercel.com/new).
+3. Add the environment variables `DATABASE_URL`, `AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` and `CRON_SECRET`, then deploy.
+
+The `vercel-build` script applies database migrations and seeds the administrator, the example catalogue and the scoring weights on every deploy. Seeding is idempotent and never resets an existing password. `vercel.json` schedules `/api/cron` daily; Vercel sends `CRON_SECRET` automatically. Hobby plans run cron at most once a day.
+
 ## Environment variables
 
 | Variable | Required | Purpose |
